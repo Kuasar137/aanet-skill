@@ -8,7 +8,7 @@
     {
       "name": "aanet",
       "source": ".",
-      "description": "Coordinate parallel AI agents — locks, budgeted sub-keys, shared storage, messaging — via the AANet MCP server."
+      "description": "Task coordination for AI agents. Exclusive task locks, shared state, result handoffs, and per-agent spending limits."
     }
   ]
 }

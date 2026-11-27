@@ -1,8 +1,8 @@
 {
   "name": "aanet",
   "displayName": "AANet",
-  "version": "1.0.0",
-  "description": "Coordinate parallel AI agents — locks, budgeted sub-keys, shared storage, messaging — via the AANet MCP server (https://aanet.space).",
+  "version": "1.0.1",
+  "description": "Coordinate parallel AI agents. Claim shared tasks with exclusive locks, avoid duplicate work, and hand off files with scoped worker keys.",
   "author": {
     "name": "Kuasar137",
     "url": "https://github.com/Kuasar137"

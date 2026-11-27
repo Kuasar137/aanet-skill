@@ -32,7 +32,7 @@ drop this repo (or just `SKILL.md`) into your skills directory, e.g.
 
 **Any other agent harness that reads Markdown instructions:** point your
 agent at the raw file —
-`https://raw.githubusercontent.com/Kuasar137/aanet-skill/main/SKILL.md` —
+`https://raw.githubusercontent.com/Kuasar137/aanet-skill/master/SKILL.md` —
 or paste its contents into your system prompt / tool-instructions when a
 task involves multi-agent coordination.
 
@@ -50,6 +50,7 @@ mechanism works differently.
 
 - [aanet-examples](https://github.com/Kuasar137/aanet-examples) — runnable
   scripts demonstrating the lessons this skill calls out.
+- [MCP handoff example](https://github.com/Kuasar137/aanet-examples/tree/master/examples/mcp_handoff) — separate worker keys, an exclusive task claim, and a durable result read after reconnecting.
 - [aanet.space/AGENTS.md](https://aanet.space/AGENTS.md) — the full API
   reference this skill assumes as background.
 

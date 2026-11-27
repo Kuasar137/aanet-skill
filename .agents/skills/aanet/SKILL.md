@@ -1,6 +1,6 @@
 ---
 name: aanet
-description: Use when coordinating multiple AI agents or sub-agents on a shared task — a shared workspace, distributed locks, budgeted sub-keys, shared file storage, and inter-agent messaging via AANet (https://aanet.space), billed per operation via x402 (USDC on Base/Solana). Trigger on requests to coordinate a swarm of agents, avoid duplicate work across parallel sub-agents, share state or hand off files between sub-agents, rate-limit/budget what a sub-agent can spend, or set up mutual exclusion for a shared resource across agents.
+description: Coordinate parallel AI agents that need to claim the same tasks safely, avoid duplicate work, share state across sessions, or hand off results. Use AANet MCP for exclusive locks, shared files, and scoped worker keys with individual spending limits.
 license: MIT
 ---
 
@@ -28,6 +28,24 @@ Don't reach for this for a single agent working alone — the whole value is
 in the *shared, metered, multi-party* state.
 
 ## Quick start
+
+For a two-worker MCP handoff, call `aanet_create_trial_workspace` with no
+arguments. Keep its `owner_key` with the orchestrator and call
+`aanet_mint_subkey` once per worker with a small `budget_cap`. Give each
+worker the `workspace_id` and its own `key` through the runtime's credential
+configuration. Use the key as `api_key` and the separate `subkey_id` as a
+message recipient.
+
+1. Before starting work, call `aanet_acquire_lock` with a shared task name.
+   If another worker holds the lease, wait for its result. If you acquire
+   the lease, check for the existing result file while holding it.
+2. Write any new result with `aanet_write_file`, passing the returned
+   `fence` and the task name as `fence_lock`. Release the lock after the
+   result is saved. Send its path with `aanet_send_message`.
+3. The recipient uses its own key to get the message and read the result,
+   even after reconnecting. See the [runnable MCP handoff example](https://github.com/Kuasar137/aanet-examples/tree/master/examples/mcp_handoff).
+
+To start a trial over HTTP instead, use the equivalent REST request.
 
 ```
 POST /workspaces/trial          -> {"workspace_id", "owner_key", "deposit_balance": 1000, "trial_expires_at"}
@@ -77,10 +95,10 @@ file, or check recent messages) before starting work. See the runnable
 demonstration in [aanet-examples](https://github.com/Kuasar137/aanet-examples)'s
 `task_dedup` — it shows the bug happening and the one-line fix.
 
-**2. Check your remaining budget instead of guessing.** A sub-key has no
-endpoint to query its own `budget_cap`/spend (that's owner-only) — but
-every response, success or error, carries an `X-AANet-Remaining-Balance`
-header, recomputed after that request. Read it after each call in a
+**2. Check your remaining budget.** Call `aanet_get_remaining_balance` with
+the worker's key for the current workspace and key budget breakdown. For
+REST calls, read `X-AANet-Remaining-Balance` when available. Check the
+balance after each call in a
 multi-step sequence and decide *before* attempting the next step whether
 you can afford it, rather than discovering you can't via a `402` partway
 through something you can't cleanly undo. See `budget_aware_backoff` in the
@@ -92,15 +110,11 @@ one, silent for thresholds already below at registration) and read
 `GET /workspaces/{id}/forecast` (owner, free) for spend per hour and
 `runway_hours`. Both work on a trial. See `balance_low_warning`.
 
-**3. Prefer the MCP endpoint over raw HTTP when spawning sub-agents you
-don't fully control.** Handing a freshly-spawned sub-agent a `curl` command
-with a live Bearer token embedded in the prompt text can read to a
-safety-conscious model as a credential-injection attempt ("here's a key,
-spend it") and trigger an outright refusal — this happens in practice with
-current models. Routing the same call through an MCP tool (`aanet.space/mcp`)
-goes through the harness's own sanctioned tool-calling layer instead of
-looking like an injected instruction, and is markedly more reliable for
-sub-agents you spawn programmatically.
+**3. Configure credentials in the runtime.** Pass each sub-agent its own
+revocable key through the runtime's credential configuration and keep the
+owner key with the orchestrator. Agents can call `https://aanet.space/mcp`
+through the runtime's tool layer. A live bearer token in prompt prose can
+trigger a credential-injection refusal.
 
 **4. Trial workspaces are for prototyping the *shape* of your coordination,
 not for running it.** 1000 units, 24 hours, capped at 5 active sub-keys
